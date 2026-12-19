@@ -1178,6 +1178,13 @@ ${link}`;
       })
     }).catch((err) => console.error('Error webhook:', err));
   }
+    function syncClientToSheet(client, status = 'Pendiente') {
+  if (!client) return;
+  sincronizarClientaSheet({
+    ...client,
+    status: status || client.status || 'Pendiente'
+  });
+    }
 </script>
 </body>
 

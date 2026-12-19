@@ -1158,5 +1158,28 @@ ${link}`;
     // Inicializar
     renderClientView();
   </script>
+  <script>
+  const KATALEVA_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxR6BtvXfjOkkkXaK-dZuPj52rRvtu9hqTHJQqYMTO_yUiPsuCSCoba8OZ62Fzi0mpR/exec';
+
+  function sincronizarClientaSheet(clienta) {
+    if (!KATALEVA_WEBHOOK_URL || !KATALEVA_WEBHOOK_URL.includes('/exec')) return;
+    fetch(KATALEVA_WEBHOOK_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        id: clienta.id || '',
+        name: clienta.name || '',
+        phone: clienta.phone || '',
+        lastVisit: clienta.lastVisit || '',
+        touchupDays: clienta.touchupDays || 15,
+        stamps: Number(clienta.stamps) || 0,
+        status: clienta.status || 'Pendiente'
+      })
+    }).catch((err) => console.error('Error webhook:', err));
+  }
+</script>
+</body>
+
 </body>
 </html>

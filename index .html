@@ -309,27 +309,28 @@
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-stone-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg text-center max-w-[90vw]"></div>
 
   <script>
-    const STORAGE_KEY = 'kataleva_loyalty_v2';
+        const STORAGE_KEY = 'kataleva_loyalty_v2';
     const GOOGLE_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwD-zdQOs7N1nv2v0UAZtG7U658mBhitF-iGKAqlfwFRnvvKR2nNZwmwMhXTYCmFo0d/exec';
 
     function syncClientToSheet(client, customStatus) {
       if (!client || !GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes('PEGA_AQUI_TU_URL_EXEC')) return;
       const payload = {
-        id: client.id,
-        name: client.name,
-        phone: client.phone,
-        lastVisit: client.lastVisit,
-        stamps: client.stamps,
-        touchupDays: state.settings.touchupDays,
+        id: client.id || '',
+        name: client.name || '',
+        phone: client.phone || '',
+        lastVisit: client.lastVisit || '',
+        stamps: Number(client.stamps) || 0,
+        touchupDays: (typeof state !== 'undefined' && state.settings && state.settings.touchupDays) || 15,
         status: customStatus || (client.unvalidatedVisit ? 'Pendiente' : 'Agendado')
       };
       fetch(GOOGLE_SHEET_WEBHOOK_URL, {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
-      }).catch(() => {});
+      }).catch((err) => console.error('Error syncClientToSheet:', err));
     }
+
 
     function daysAgoISO(days) {
       const d = new Date();

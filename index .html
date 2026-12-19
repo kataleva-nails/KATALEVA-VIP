@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarjeta VIP de Sellos — KATALEVA NAILS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #fdf8f6 0%, #f5ebe6 100%);
+      color: #3d2c2e;
+    }
+    .font-serif-luxury {
+      font-family: 'Cormorant Garamond', serif;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #d4af37 0%, #b5892e 100%);
+    }
+    .rose-card {
+      background: linear-gradient(145deg, #ffffff 0%, #fff7f5 100%);
+      box-shadow: 0 18px 40px -15px rgba(140, 82, 92, 0.18);
+    }
+    @keyframes popStamp {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .stamp-animate {
+      animation: popStamp 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    #qrReader video {
+      border-radius: 1rem;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 border-b border-rose-100">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full gold-gradient flex items-center justify-center text-white font-serif-luxury font-bold text-lg shadow-sm">
+          ✦
+        </div>
+        <div>
+          <h1 id="headerStudioName" class="font-serif-luxury font-bold text-xl leading-none tracking-wide text-stone-800">KATALEVA NAILS</h1>
+          <p class="text-[11px] uppercase tracking-widest text-rose-400 font-semibold">Programa de Lealtad VIP</p>
+        </div>
+      </div>
+
+      <div id="modeSwitcher" class="flex bg-rose-50 p-1 rounded-full border border-rose-100">
+        <button id="btnViewClient" onclick="switchMode('client')" class="px-3 py-1 rounded-full text-xs font-semibold transition bg-rose-500 text-white shadow-sm">
+          Clienta
+        </button>
+        <button id="btnViewOwner" onclick="openOwnerAuth()" class="px-3 py-1 rounded-full text-xs font-semibold transition text-rose-700 hover:bg-rose-100">
+          Panel Dueña
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-5 space-y-5">
+
+    <!-- ==================== VISTA CLIENTA ==================== -->
+    <section id="clientView" class="space-y-5">
+
+      <!-- Buscador de tarjeta -->
+      <div id="clientLookupBar" class="bg-white/90 rounded-2xl p-3.5 border border-rose-100 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-stone-600">¿Buscas tu tarjeta VIP?</span>
+          <span id="activeClientBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600">ID: VIP-101</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="lookupInput" type="text" onkeydown="if(event.key==='Enter') searchClientCard()" placeholder="Ingresa tu código (ej. VIP-101) o teléfono" class="flex-1 text-xs px-3 py-2 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400 bg-rose-50/40" />
+          <button onclick="searchClientCard()" class="px-3.5 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold hover:bg-stone-700 transition">
+            Buscar
+          </button>
+        </div>
+      </div>
+
+      <!-- Notificaciones Inteligentes Automáticas -->
+      <div id="alertsContainer" class="space-y-2.5"></div>
+
+      <!-- Tarjeta Principal VIP -->
+      <div class="rose-card rounded-3xl p-6 border border-rose-100/80 relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-rose-100/50 pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-amber-100/40 pointer-events-none"></div>
+
+        <div class="relative flex justify-between items-start mb-4">
+          <div>
+            <span class="inline-block text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 mb-1">
+              Socia VIP
+            </span>
+            <h2 id="clientNameDisplay" class="font-serif-luxury text-2xl font-bold text-stone-800">Sofía Martínez</h2>
+            <p id="clientMetaDisplay" class="text-xs text-stone-500 mt-0.5">Última visita: hace 3 días</p>
+            <p id="clientNextEstimateDisplay" class="text-[11px] text-rose-600 font-medium mt-0.5"></p>
+          </div>
+          <div class="text-right">
+            <span id="stampCounterBadge" class="font-serif-luxury text-3xl font-bold text-rose-500">4</span>
+            <span id="stampTotalBadge" class="text-sm font-semibold text-stone-400">/ 8</span>
+            <p class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Sellos</p>
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="w-full h-2 bg-rose-100 rounded-full overflow-hidden mb-5">
+          <div id="progressBar" class="h-full gold-gradient rounded-full transition-all duration-500" style="width: 50%"></div>
+        </div>
+
+        <!-- Cuadrícula de Sellos -->
+        <div id="stampsGrid" class="grid grid-cols-4 gap-3 mb-5"></div>
+
+        <!-- Premio / Canje -->
+        <div class="bg-rose-50/80 rounded-2xl p-3.5 border border-rose-100 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-400">Recompensa al completar</p>
+            <p id="rewardTextDisplay" class="text-xs font-semibold text-stone-700 mt-0.5">✨ Set acrílico gratis o diseño spa</p>
+          </div>
+          <button id="redeemBtn" onclick="redeemReward()" disabled class="px-3.5 py-2 rounded-xl text-xs font-bold transition bg-stone-200 text-stone-400 cursor-not-allowed">
+            Canjear
+          </button>
+        </div>
+      </div>
+
+      <!-- Sección Código QR Dinámico -->
+      <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-sm text-center space-y-3">
+        <div>
+          <h3 class="font-serif-luxury text-xl font-bold text-stone-800">Tu Pase QR de Validación</h3>
+          <p class="text-xs text-stone-500">Muéstralo en recepción al finalizar tu servicio para sumar tu sello al instante</p>
+        </div>
+
+        <div class="inline-flex p-3.5 bg-white rounded-2xl border-2 border-dashed border-rose-200 shadow-inner">
+          <div id="qrcode"></div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 text-[11px] font-medium text-stone-500">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="qrStatusText">Código activo • Listo para escanear</span>
+        </div>
+
+        <div class="pt-1">
+          <button onclick="sendClientWhatsAppRequest()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-sm">
+            <span>💬</span> Contactar al Estudio por WhatsApp
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL DUEÑA ==================== -->
+    <section id="ownerView" class="hidden space-y-5">
+
+      <!-- Navegación interna Panel Dueña -->
+      <div class="bg-white rounded-2xl p-1.5 border border-rose-100 grid grid-cols-4 gap-1 shadow-sm">
+        <button id="tabClientsBtn" onclick="switchOwnerTab('clients')" class="py-2 px-1 rounded-xl text-[11px] font-bold bg-rose-500 text-white transition">
+          Clientas
+        </button>
+        <button id="tabScanBtn" onclick="switchOwnerTab('scan')" class="py-2 px-1 rounded-xl text-[11px] font-bold text-stone-600 hover:bg-rose-50 transition flex items-center justify-center gap-1">
+          <span>📷</span> Escanear
+        </button>
+        <button id="tabNewClientBtn" onclick="switchOwnerTab('new')" class="py-2 px-1 rounded-xl text-[11px] font-bold text-stone-600 hover:bg-rose-50 transition">
+          + Nueva
+        </button>
+        <button id="tabSettingsBtn" onclick="switchOwnerTab('settings')" class="py-2 px-1 rounded-xl text-[11px] font-bold text-stone-600 hover:bg-rose-50 transition">
+          Ajustes
+        </button>
+      </div>
+
+      <!-- TAB 1: LISTA DE CLIENTAS Y VALIDACIÓN -->
+      <div id="ownerTabClients" class="space-y-4">
+        <input id="ownerSearchInput" type="text" oninput="renderOwnerClients()" placeholder="Buscar clienta por nombre, teléfono o ID..." class="w-full text-xs px-3.5 py-2.5 rounded-xl bg-white border border-rose-100 focus:outline-none focus:border-rose-400 shadow-2xs" />
+
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-800 text-white whitespace-nowrap">Todas</button>
+          <button onclick="setFilter('alerts')" id="filter-alerts" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-rose-100 whitespace-nowrap">⚠️ Con Avisos</button>
+          <button onclick="setFilter('unvalidated')" id="filter-unvalidated" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-rose-100 whitespace-nowrap">🕒 Sin Validar</button>
+          <button onclick="setFilter('ready')" id="filter-ready" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-rose-100 whitespace-nowrap">🎁 Premio Listo</button>
+        </div>
+
+        <div id="clientsListContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 2: ESCÁNER QR EN RECEPCIÓN -->
+      <div id="ownerTabScan" class="hidden bg-white rounded-3xl p-5 border border-rose-100 shadow-sm space-y-4">
+        <div class="text-center space-y-1">
+          <h3 class="font-serif-luxury text-xl font-bold text-stone-800">Validar Sello por QR</h3>
+          <p class="text-xs text-stone-500">Apunta la cámara al Pase QR de la clienta para acreditarle su sello automáticamente</p>
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden bg-stone-900 border border-rose-100 min-h-[240px] flex items-center justify-center">
+          <div id="qrReader" class="w-full"></div>
+          <div id="scannerPlaceholder" class="p-6 text-center text-white/80 space-y-3">
+            <div class="text-3xl">📷</div>
+            <p class="text-xs">Presiona el botón para activar la cámara trasera y leer el QR de tu clienta</p>
+            <button onclick="startQrScanner()" class="px-4 py-2.5 rounded-xl gold-gradient text-white text-xs font-bold shadow-sm">
+              Activar Cámara Escáner
+            </button>
+          </div>
+        </div>
+
+        <div id="scannerControls" class="hidden flex justify-center">
+          <button onclick="stopQrScanner()" class="px-4 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-50">
+            Detener Cámara
+          </button>
+        </div>
+
+        <!-- Resultado del escaneo -->
+        <div id="scanResultBox" class="hidden rounded-2xl p-4 bg-emerald-50 border border-emerald-200 space-y-3"></div>
+      </div>
+
+      <!-- TAB 3: REGISTRAR NUEVA CLIENTA -->
+      <div id="ownerTabNew" class="hidden bg-white rounded-3xl p-5 border border-rose-100 shadow-sm space-y-4">
+        <h3 class="font-serif-luxury text-xl font-bold text-stone-800">Registrar Nueva Clienta VIP</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Nombre completo</label>
+            <input id="newClientName" type="text" placeholder="Ej. Camila Hernández" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">WhatsApp (con código de país, ej. 50370000000)</label>
+            <input id="newClientPhone" type="tel" placeholder="50371234567" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Sellos iniciales</label>
+              <input id="newClientStamps" type="number" min="0" max="10" value="1" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Fecha última cita</label>
+              <input id="newClientDate" type="date" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400" />
+            </div>
+          </div>
+          <button onclick="addNewClient()" class="w-full py-3 rounded-xl gold-gradient text-white text-xs font-bold shadow-sm hover:opacity-95 transition">
+            Crear Tarjeta VIP y Generar Enlace
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 4: AJUSTES DEL ESTUDIO -->
+      <div id="ownerTabSettings" class="hidden bg-white rounded-3xl p-5 border border-rose-100 shadow-sm space-y-4">
+        <h3 class="font-serif-luxury text-xl font-bold text-stone-800">Configuración del Estudio</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Nombre del Estudio</label>
+            <input id="setStudioName" type="text" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">WhatsApp Estudio (503...)</label>
+              <input id="setStudioPhone" type="tel" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">PIN Panel Dueña</label>
+              <input id="setOwnerPin" type="text" maxlength="6" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Meta Sellos</label>
+              <select id="setTargetStamps" class="w-full text-xs px-2.5 py-2.5 rounded-xl border border-rose-200 bg-white">
+                <option value="8">8 sellos</option>
+                <option value="10">10 sellos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Aviso Retoque</label>
+              <input id="setTouchupDays" type="number" min="7" max="30" class="w-full text-xs px-2.5 py-2.5 rounded-xl border border-rose-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Nueva Cita</label>
+              <input id="setRebookDays" type="number" min="15" max="60" class="w-full text-xs px-2.5 py-2.5 rounded-xl border border-rose-200" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Premio al completar tarjeta</label>
+            <input id="setRewardText" type="text" class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-rose-200" />
+          </div>
+          <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-stone-800 text-white text-xs font-bold hover:bg-stone-700 transition">
+            Guardar Configuración
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODAL PIN DUEÑA -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full space-y-4 shadow-xl border border-rose-100 text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto text-xl">🔒</div>
+      <div>
+        <h3 class="font-serif-luxury text-xl font-bold text-stone-800">Acceso Panel Dueña</h3>
+        <p class="text-xs text-stone-500 mt-1">Ingresa tu PIN de seguridad (por defecto: 1234)</p>
+      </div>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key==='Enter') verifyPin()" placeholder="••••" class="w-full text-center tracking-[0.5em] font-bold text-lg py-2.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400" />
+      <p id="pinError" class="hidden text-xs text-rose-600 font-semibold">PIN incorrecto. Intenta de nuevo.</p>
+      <div class="flex gap-2">
+        <button onclick="closePinModal()" class="flex-1 py-2.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600">Cancelar</button>
+        <button onclick="verifyPin()" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-semibold">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICACIÓN -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-stone-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg text-center max-w-[90vw]"></div>
+
+  <script>
+    const STORAGE_KEY = 'kataleva_loyalty_v2';
+    const GOOGLE_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwD-zdQOs7N1nv2v0UAZtG7U658mBhitF-iGKAqlfwFRnvvKR2nNZwmwMhXTYCmFo0d/exec';
+
+    function syncClientToSheet(client, customStatus) {
+      if (!client || !GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes('PEGA_AQUI_TU_URL_EXEC')) return;
+      const payload = {
+        id: client.id,
+        name: client.name,
+        phone: client.phone,
+        lastVisit: client.lastVisit,
+        stamps: client.stamps,
+        touchupDays: state.settings.touchupDays,
+        status: customStatus || (client.unvalidatedVisit ? 'Pendiente' : 'Agendado')
+      };
+      fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function daysAgoISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return d.toISOString().split('T')[0];
+    }
+
+    const defaultState = {
+      settings: {
+        studioName: 'KATALEVA NAILS',
+        studioPhone: '50370000000',
+        ownerPin: '1234',
+        targetStamps: 8,
+        touchupDays: 15,
+        rebookDays: 25,
+        rewardText: '✨ Set acrílico gratis o diseño spa completo'
+      },
+      clients: [
+        {
+          id: 'VIP-101',
+          name: 'Sofía Martínez',
+          phone: '50371112222',
+          stamps: 5,
+          lastVisit: daysAgoISO(2),
+          unvalidatedVisit: true
+        },
+        {
+          id: 'VIP-102',
+          name: 'Valeria Gómez',
+          phone: '50373334444',
+          stamps: 7,
+          lastVisit: daysAgoISO(16),
+          unvalidatedVisit: false
+        },
+        {
+          id: 'VIP-103',
+          name: 'Daniela Rivas',
+          phone: '50375556666',
+          stamps: 3,
+          lastVisit: daysAgoISO(27),
+          unvalidatedVisit: false
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
+    let currentFilter = 'all';
+    let ownerUnlocked = false;
+    let isSharedClientMode = false;
+    let html5QrInstance = null;
+    let isScannerRunning = false;
+
+    // ==================== CODIFICACIÓN / DECODIFICACIÓN DE ENLACE PORTABLE ====================
+    function encodeCardPayload(client) {
+      const payload = {
+        i: client.id,
+        n: client.name,
+        p: client.phone,
+        s: client.stamps,
+        v: client.lastVisit,
+        u: client.unvalidatedVisit ? 1 : 0,
+        sn: state.settings.studioName,
+        sp: state.settings.studioPhone,
+        ts: state.settings.targetStamps,
+        td: state.settings.touchupDays,
+        rd: state.settings.rebookDays,
+        rw: state.settings.rewardText
+      };
+      const jsonStr = JSON.stringify(payload);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binStr = '';
+      bytes.forEach(b => binStr += String.fromCharCode(b));
+      return btoa(binStr).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeCardPayload(encoded) {
+      try {
+        let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        const p = JSON.parse(jsonStr);
+        if (!p || !p.i || !p.n) return null;
+        return p;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function buildClientShareLink(client) {
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const token = encodeCardPayload(client);
+      return `${baseUrl}?client=${encodeURIComponent(client.id)}&card=${token}`;
+    }
+
+    function hydrateFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const cardToken = params.get('card');
+      const clientParam = params.get('client')?.trim();
+
+      if (cardToken) {
+        const decoded = decodeCardPayload(cardToken);
+        if (decoded) {
+          isSharedClientMode = true;
+          if (decoded.sn) state.settings.studioName = decoded.sn;
+          if (decoded.sp) state.settings.studioPhone = decoded.sp;
+          if (decoded.ts) state.settings.targetStamps = Number(decoded.ts);
+          if (decoded.td) state.settings.touchupDays = Number(decoded.td);
+          if (decoded.rd) state.settings.rebookDays = Number(decoded.rd);
+          if (decoded.rw) state.settings.rewardText = decoded.rw;
+
+          const clientObj = {
+            id: decoded.i,
+            name: decoded.n,
+            phone: decoded.p || '',
+            stamps: Number(decoded.s) || 0,
+            lastVisit: decoded.v || daysAgoISO(0),
+            unvalidatedVisit: Boolean(decoded.u)
+          };
+
+          const existingIdx = state.clients.findIndex(c => c.id.toLowerCase() === clientObj.id.toLowerCase());
+          if (existingIdx >= 0) {
+            state.clients[existingIdx] = clientObj;
+          } else {
+            state.clients.unshift(clientObj);
+          }
+          saveState();
+          return clientObj.id;
+        }
+      }
+
+      if (clientParam) {
+        const match = state.clients.find(c => c.id.toLowerCase() === clientParam.toLowerCase());
+        if (match) return match.id;
+      }
+
+      return state.clients[0]?.id || 'VIP-101';
+    }
+
+    let currentClientId = hydrateFromUrl();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function normalizePhone(phone) {
+      const digits = (phone || '').replace(/\D/g, '');
+      return digits.length > 8 ? digits.slice(-8) : digits;
+    }
+
+    function getDaysSince(dateStr) {
+      if (!dateStr) return 0;
+      const last = new Date(dateStr + 'T00:00:00');
+      const now = new Date();
+      const diff = Math.floor((now - last) / (1000 * 60 * 60 * 24));
+      return Math.max(0, diff);
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function addDaysFormatted(dateStr, daysToAdd) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + Number(daysToAdd));
+      return d.toLocaleDateString('es-SV', { day: '2-digit', month: 'short' });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function getClientAlerts(client) {
+      const alerts = [];
+      const days = getDaysSince(client.lastVisit);
+      const { touchupDays, rebookDays, targetStamps } = state.settings;
+
+      if (client.unvalidatedVisit) {
+        alerts.push({
+          type: 'unvalidated',
+          color: 'amber',
+          icon: '🕒',
+          title: '¡Tuviste cita y falta validar tu sello!',
+          desc: 'Detectamos una visita reciente sin validación QR. Muestra tu QR en recepción o solicítalo.',
+          actionText: 'Solicitar validación por WhatsApp'
+        });
+      }
+
+      if (days >= rebookDays) {
+        alerts.push({
+          type: 'rebook',
+          color: 'rose',
+          icon: '📅',
+          title: `Han pasado ${days} días desde tu última cita`,
+          desc: 'Es momento ideal para agendar un nuevo set y mantener tus uñas impecables.',
+          actionText: 'Agendar nueva cita'
+        });
+      } else if (days >= touchupDays) {
+        alerts.push({
+          type: 'touchup',
+          color: 'purple',
+          icon: '💅',
+          title: `¡Ya te toca retoque! (${days} días desde tu visita)`,
+          desc: 'Agenda tu mantenimiento a tiempo para cuidar la estructura y brillo de tus uñas.',
+          actionText: 'Agendar retoque'
+        });
+      }
+
+      if (client.stamps === targetStamps - 1) {
+        alerts.push({
+          type: 'almost',
+          color: 'emerald',
+          icon: '🎁',
+          title: '¡Estás a solo 1 sello de tu premio!',
+          desc: 'En tu próxima cita desbloqueas tu recompensa VIP gratuita.',
+          actionText: 'Reservar cita para mi premio'
+        });
+      }
+
+      return alerts;
+    }
+
+    function renderClientView() {
+      const client = state.clients.find(c => c.id === currentClientId) || state.clients[0];
+      if (!client) return;
+
+      const lookupBar = document.getElementById('clientLookupBar');
+      if (isSharedClientMode) {
+        lookupBar.classList.add('hidden');
+      } else {
+        lookupBar.classList.remove('hidden');
+      }
+
+      const { studioName, targetStamps, touchupDays, rewardText } = state.settings;
+      document.getElementById('headerStudioName').textContent = studioName;
+      document.getElementById('activeClientBadge').textContent = `ID: ${client.id}`;
+      document.getElementById('clientNameDisplay').textContent = client.name;
+
+      const days = getDaysSince(client.lastVisit);
+      const formattedLast = formatShortDate(client.lastVisit);
+      const nextTouchupDate = addDaysFormatted(client.lastVisit, touchupDays);
+
+      document.getElementById('clientMetaDisplay').textContent =
+        days === 0
+          ? `Última cita: Hoy (${formattedLast})`
+          : `Última cita: ${formattedLast} (hace ${days} día${days === 1 ? '' : 's'})`;
+
+      document.getElementById('clientNextEstimateDisplay').textContent =
+        nextTouchupDate ? `Retoque sugerido: alrededor del ${nextTouchupDate}` : '';
+
+      const cappedStamps = Math.min(client.stamps, targetStamps);
+      document.getElementById('stampCounterBadge').textContent = cappedStamps;
+      document.getElementById('stampTotalBadge').textContent = `/ ${targetStamps}`;
+      document.getElementById('progressBar').style.width = `${(cappedStamps / targetStamps) * 100}%`;
+      document.getElementById('rewardTextDisplay').textContent = rewardText;
+
+      const grid = document.getElementById('stampsGrid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= targetStamps; i++) {
+        const filled = i <= cappedStamps;
+        const isFinal = i === targetStamps;
+        const cell = document.createElement('div');
+        cell.className = `aspect-square rounded-2xl flex flex-col items-center justify-center border transition-all ${
+          filled
+            ? 'gold-gradient text-white border-amber-300 shadow-sm stamp-animate'
+            : isFinal
+            ? 'bg-rose-50/70 border-dashed border-rose-300 text-rose-400'
+            : 'bg-white border-rose-100 text-stone-300'
+        }`;
+        cell.innerHTML = filled
+          ? `<span class="text-lg">✦</span><span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Sello ${i}</span>`
+          : isFinal
+          ? `<span class="text-base">🎁</span><span class="text-[9px] font-bold mt-0.5">Gratis</span>`
+          : `<span class="text-xs font-semibold">${i}</span>`;
+        grid.appendChild(cell);
+      }
+
+      const redeemBtn = document.getElementById('redeemBtn');
+      if (cappedStamps >= targetStamps) {
+        redeemBtn.disabled = false;
+        redeemBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold transition gold-gradient text-white shadow-sm cursor-pointer';
+      } else {
+        redeemBtn.disabled = true;
+        redeemBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold transition bg-stone-200 text-stone-400 cursor-not-allowed';
+      }
+
+      const alertsBox = document.getElementById('alertsContainer');
+      const alerts = getClientAlerts(client);
+      alertsBox.innerHTML = '';
+      alerts.forEach(a => {
+        const colors = {
+          amber: 'bg-amber-50 border-amber-200 text-amber-900',
+          rose: 'bg-rose-50 border-rose-200 text-rose-900',
+          purple: 'bg-purple-50 border-purple-200 text-purple-900',
+          emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900'
+        };
+        const div = document.createElement('div');
+        div.className = `rounded-2xl p-3.5 border ${colors[a.color]} shadow-xs space-y-2`;
+        div.innerHTML = `
+          <div class="flex items-start gap-2.5">
+            <span class="text-base leading-none mt-0.5">${a.icon}</span>
+            <div class="flex-1">
+              <p class="text-xs font-bold">${a.title}</p>
+              <p class="text-[11px] opacity-85 mt-0.5 leading-relaxed">${a.desc}</p>
+            </div>
+          </div>
+          <button onclick="sendAlertWhatsApp('${a.type}')" class="w-full py-1.5 px-3 rounded-xl bg-white/90 hover:bg-white text-[11px] font-bold shadow-2xs transition">
+            ${a.actionText} →
+          </button>
+        `;
+        alertsBox.appendChild(div);
+      });
+
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      const qrShareUrl = buildClientShareLink(client);
+      new QRCode(qrContainer, {
+        text: qrShareUrl,
+        width: 156,
+        height: 156,
+        colorDark: '#3d2c2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.L
+      });
+
+      document.getElementById('qrStatusText').textContent = client.unvalidatedVisit
+        ? `Pendiente de validación • ${client.id}`
+        : `Código activo • ${client.id}`;
+    }
+
+    function searchClientCard() {
+      const raw = document.getElementById('lookupInput').value.trim();
+      const term = raw.toLowerCase();
+      const phoneTerm = normalizePhone(raw);
+
+      if (!term) {
+        showToast('Ingresa tu código VIP, teléfono o nombre');
+        return;
+      }
+
+      let found = state.clients.find(c => c.id.toLowerCase() === term);
+      if (!found && phoneTerm.length >= 8) {
+        found = state.clients.find(c => normalizePhone(c.phone) === phoneTerm);
+      }
+      if (!found && term.length >= 3) {
+        found = state.clients.find(c => c.name.toLowerCase().includes(term));
+      }
+
+      if (found) {
+        currentClientId = found.id;
+        renderClientView();
+        showToast(`Tarjeta cargada: ${found.name}`);
+      } else {
+        showToast('No se encontró tarjeta. Pide tu enlace directo al estudio.');
+      }
+    }
+
+    function sendAlertWhatsApp(type) {
+      const client = state.clients.find(c => c.id === currentClientId);
+      if (!client) return;
+      const studioPhone = state.settings.studioPhone.replace(/\D/g, '');
+      let msg = `Hola ${state.settings.studioName} 💅, soy *${client.name}* (${client.id}). `;
+      if (type === 'unvalidated') {
+        msg += `Tuve mi cita recientemente y me gustaría validar mi sello pendiente en mi tarjeta VIP.`;
+      } else if (type === 'touchup') {
+        msg += `Ya me toca mi retoque de uñas, ¿qué horarios tienen disponibles?`;
+      } else if (type === 'rebook') {
+        msg += `Quisiera agendar una nueva cita para renovar mi set de uñas.`;
+      } else {
+        msg += `¡Estoy a 1 sello de completar mi tarjeta! Quiero reservar mi próxima cita.`;
+      }
+      window.open(`https://wa.me/${studioPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function sendClientWhatsAppRequest() {
+      const client = state.clients.find(c => c.id === currentClientId);
+      const studioPhone = state.settings.studioPhone.replace(/\D/g, '');
+      const msg = `Hola ${state.settings.studioName} ✨, soy *${client.name}* (${client.id}). Te escribo respecto a mi tarjeta de sellos VIP (${client.stamps}/${state.settings.targetStamps} sellos).`;
+      window.open(`https://wa.me/${studioPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function redeemReward() {
+      const client = state.clients.find(c => c.id === currentClientId);
+      if (!client || client.stamps < state.settings.targetStamps) return;
+      if (confirm(`¿Confirmas el canje de tu premio VIP? Tu tarjeta se reiniciará a 0 sellos para comenzar una nueva.`)) {
+        client.stamps = 0;
+        client.unvalidatedVisit = false;
+        saveState();
+        syncClientToSheet(client, 'Agendado');
+        renderClientView();
+        showToast('🎉 ¡Premio canjeado! Tarjeta reiniciada.');
+      }
+    }
+
+    // ==================== ESCÁNER QR EN PANEL DUEÑA ====================
+    function startQrScanner() {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('No se pudo cargar el lector de cámara. Revisa tu conexión.');
+        return;
+      }
+      document.getElementById('scannerPlaceholder').classList.add('hidden');
+      document.getElementById('scannerControls').classList.remove('hidden');
+      document.getElementById('scanResultBox').classList.add('hidden');
+
+      html5QrInstance = new Html5Qrcode("qrReader");
+      html5QrInstance.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 210, height: 210 } },
+        (decodedText) => {
+          handleScannedQrText(decodedText);
+        },
+        () => {}
+      ).then(() => {
+        isScannerRunning = true;
+      }).catch(err => {
+        document.getElementById('scannerPlaceholder').classList.remove('hidden');
+        document.getElementById('scannerControls').classList.add('hidden');
+        showToast('Permite el acceso a la cámara en tu navegador para escanear.');
+      });
+    }
+
+    function stopQrScanner() {
+      if (html5QrInstance && isScannerRunning) {
+        html5QrInstance.stop().then(() => {
+          html5QrInstance.clear();
+          isScannerRunning = false;
+          document.getElementById('scannerPlaceholder').classList.remove('hidden');
+          document.getElementById('scannerControls').classList.add('hidden');
+        }).catch(() => {});
+      } else {
+        document.getElementById('scannerPlaceholder').classList.remove('hidden');
+        document.getElementById('scannerControls').classList.add('hidden');
+      }
+    }
+
+    function handleScannedQrText(rawText) {
+      let scannedClient = null;
+      let scannedId = null;
+
+      try {
+        if (rawText.startsWith('http')) {
+          const url = new URL(rawText);
+          scannedId = url.searchParams.get('client');
+          const token = url.searchParams.get('card');
+          if (token) {
+            const dec = decodeCardPayload(token);
+            if (dec) {
+              scannedId = dec.i;
+              if (!state.clients.some(c => c.id.toLowerCase() === dec.i.toLowerCase())) {
+                state.clients.unshift({
+                  id: dec.i,
+                  name: dec.n,
+                  phone: dec.p || '',
+                  stamps: Number(dec.s) || 0,
+                  lastVisit: dec.v || daysAgoISO(0),
+                  unvalidatedVisit: Boolean(dec.u)
+                });
+              }
+            }
+          }
+        } else {
+          const obj = JSON.parse(rawText);
+          scannedId = obj.id || obj.i;
+        }
+      } catch (e) {
+        scannedId = rawText.trim();
+      }
+
+      if (scannedId) {
+        scannedClient = state.clients.find(c => c.id.toLowerCase() === scannedId.toLowerCase());
+      }
+
+      if (!scannedClient) {
+        showToast('QR no reconocido como tarjeta VIP de este estudio.');
+        return;
+      }
+
+      stopQrScanner();
+
+      const target = state.settings.targetStamps;
+      const alreadyFull = scannedClient.stamps >= target;
+      if (!alreadyFull) {
+        scannedClient.stamps += 1;
+      }
+      scannedClient.unvalidatedVisit = false;
+      scannedClient.lastVisit = new Date().toISOString().split('T')[0];
+      saveState();
+      syncClientToSheet(scannedClient, 'Agendado');
+
+      const resultBox = document.getElementById('scanResultBox');
+      resultBox.classList.remove('hidden');
+      resultBox.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+              ${alreadyFull ? 'Tarjeta Completa' : '✦ Sello Validado (+1)'}
+            </span>
+            <h4 class="font-bold text-base text-stone-800 mt-1">${scannedClient.name} (${scannedClient.id})</h4>
+            <p class="text-xs text-stone-600">Progreso actual: <strong>${scannedClient.stamps}/${target} sellos</strong></p>
+          </div>
+          <div class="text-2xl">${alreadyFull ? '🎁' : '✅'}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="ownerSendWhatsApp('${scannedClient.id}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
+            💬 Enviar Tarjeta WA
+          </button>
+          <button onclick="startQrScanner()" class="py-2 px-3 rounded-xl bg-white border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100">
+            📷 Escanear Otra
+          </button>
+        </div>
+      `;
+
+      showToast(`✦ ¡Sello acreditado a ${scannedClient.name}! (${scannedClient.stamps}/${target})`);
+    }
+
+    // ==================== PANEL DUEÑA ====================
+    function openOwnerAuth() {
+      if (ownerUnlocked) {
+        switchMode('owner');
+        return;
+      }
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').classList.add('hidden');
+      document.getElementById('pinModal').classList.remove('hidden');
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+    }
+
+    function verifyPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === state.settings.ownerPin) {
+        ownerUnlocked = true;
+        closePinModal();
+        switchMode('owner');
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    function switchMode(mode) {
+      const clientView = document.getElementById('clientView');
+      const ownerView = document.getElementById('ownerView');
+      const btnC = document.getElementById('btnViewClient');
+      const btnO = document.getElementById('btnViewOwner');
+
+      if (mode === 'client') {
+        stopQrScanner();
+        clientView.classList.remove('hidden');
+        ownerView.classList.add('hidden');
+        btnC.className = 'px-3 py-1 rounded-full text-xs font-semibold transition bg-rose-500 text-white shadow-sm';
+        btnO.className = 'px-3 py-1 rounded-full text-xs font-semibold transition text-rose-700 hover:bg-rose-100';
+        renderClientView();
+      } else {
+        isSharedClientMode = false;
+        clientView.classList.add('hidden');
+        ownerView.classList.remove('hidden');
+        btnO.className = 'px-3 py-1 rounded-full text-xs font-semibold transition bg-rose-500 text-white shadow-sm';
+        btnC.className = 'px-3 py-1 rounded-full text-xs font-semibold transition text-rose-700 hover:bg-rose-100';
+        renderOwnerClients();
+        loadSettingsForm();
+      }
+    }
+
+    function switchOwnerTab(tab) {
+      if (tab !== 'scan') {
+        stopQrScanner();
+      }
+      ['clients', 'scan', 'new', 'settings'].forEach(t => {
+        const el = document.getElementById(`ownerTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
+
+      const activeClass = 'py-2 px-1 rounded-xl text-[11px] font-bold bg-rose-500 text-white transition flex items-center justify-center gap-1';
+      const inactiveClass = 'py-2 px-1 rounded-xl text-[11px] font-bold text-stone-600 hover:bg-rose-50 transition flex items-center justify-center gap-1';
+
+      document.getElementById('tabClientsBtn').className = tab === 'clients' ? activeClass : inactiveClass;
+      document.getElementById('tabScanBtn').className = tab === 'scan' ? activeClass : inactiveClass;
+      document.getElementById('tabNewClientBtn').className = tab === 'new' ? activeClass : inactiveClass;
+      document.getElementById('tabSettingsBtn').className = tab === 'settings' ? activeClass : inactiveClass;
+
+      if (tab === 'clients') {
+        renderOwnerClients();
+      } else if (tab === 'new') {
+        document.getElementById('newClientDate').value = new Date().toISOString().split('T')[0];
+      }
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-rose-100 whitespace-nowrap';
+      });
+      document.getElementById(`filter-${f}`).className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-800 text-white whitespace-nowrap';
+      renderOwnerClients();
+    }
+
+    function renderOwnerClients() {
+      const container = document.getElementById('clientsListContainer');
+      container.innerHTML = '';
+      const { targetStamps } = state.settings;
+      const searchQ = (document.getElementById('ownerSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = state.clients.filter(c => {
+        if (searchQ) {
+          const matchText = c.name.toLowerCase().includes(searchQ) ||
+                            c.id.toLowerCase().includes(searchQ) ||
+                            c.phone.includes(searchQ.replace(/\D/g, '') || '__none__');
+          if (!matchText) return false;
+        }
+        const alerts = getClientAlerts(c);
+        if (currentFilter === 'alerts') return alerts.length > 0;
+        if (currentFilter === 'unvalidated') return c.unvalidatedVisit;
+        if (currentFilter === 'ready') return c.stamps >= targetStamps;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-stone-400 border border-rose-100">No hay clientas que coincidan.</div>`;
+        return;
+      }
+
+      filtered.forEach(c => {
+        const days = getDaysSince(c.lastVisit);
+        const alerts = getClientAlerts(c);
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-4 border border-rose-100 shadow-xs space-y-3';
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600">${c.id}</span>
+                <h4 class="font-bold text-sm text-stone-800">${c.name}</h4>
+              </div>
+              <p class="text-[11px] text-stone-500 mt-0.5">Tel: ${c.phone} • Última cita: ${formatShortDate(c.lastVisit)} (hace ${days}d)</p>
+            </div>
+            <div class="text-right">
+              <span class="font-serif-luxury text-xl font-bold text-rose-500">${c.stamps}/${targetStamps}</span>
+              <p class="text-[10px] text-stone-400">sellos</p>
+            </div>
+          </div>
+
+          ${alerts.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${alerts.map(a => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">${a.icon} ${a.title}</span>`).join('')}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="validateStamp('${c.id}')" class="py-2 px-3 rounded-xl gold-gradient text-white text-xs font-bold shadow-2xs hover:opacity-95">
+              ✦ Validar Sello (+1)
+            </button>
+            <button onclick="toggleUnvalidated('${c.id}')" class="py-2 px-3 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-800 text-xs font-semibold hover:bg-amber-100">
+              ${c.unvalidatedVisit ? '✓ Quitar Sin Validar' : '🕒 Marcar Sin Validar'}
+            </button>
+            <button onclick="copyClientLink('${c.id}')" class="py-2 px-3 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50">
+              🔗 Copiar Enlace VIP
+            </button>
+            <button onclick="ownerSendWhatsApp('${c.id}')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">
+              💬 Enviar Tarjeta WA
+            </button>
+          </div>
+          <div class="flex justify-between items-center pt-1 border-t border-rose-50 text-[11px]">
+            <button onclick="previewClient('${c.id}')" class="text-rose-500 font-semibold hover:underline">Ver tarjeta de clienta →</button>
+            <button onclick="deleteClient('${c.id}')" class="text-stone-400 hover:text-rose-600">Eliminar</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function validateStamp(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      if (c.stamps < state.settings.targetStamps) {
+        c.stamps += 1;
+      }
+      c.unvalidatedVisit = false;
+      c.lastVisit = new Date().toISOString().split('T')[0];
+      saveState();
+      syncClientToSheet(c, 'Agendado');
+      renderOwnerClients();
+      showToast(`✦ Sello validado para ${c.name} (${c.stamps}/${state.settings.targetStamps}). Recuerda enviarle su enlace actualizado.`);
+    }
+
+    function toggleUnvalidated(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      c.unvalidatedVisit = !c.unvalidatedVisit;
+      if (c.unvalidatedVisit) {
+        c.lastVisit = new Date().toISOString().split('T')[0];
+      }
+      saveState();
+      renderOwnerClients();
+      showToast(c.unvalidatedVisit ? 'Aviso de cita sin validar activado' : 'Estado actualizado');
+    }
+
+    function copyClientLink(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const link = buildClientShareLink(c);
+      navigator.clipboard?.writeText(link);
+      showToast(`Enlace personal de ${c.name} copiado`);
+    }
+
+    function ownerSendWhatsApp(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const phone = c.phone.replace(/\D/g, '');
+      const link = buildClientShareLink(c);
+      const days = getDaysSince(c.lastVisit);
+      const { studioName, touchupDays, rebookDays, targetStamps } = state.settings;
+
+      let msg = `¡Hola ${c.name}! 💅✨ Te saludamos de *${studioName}*. `;
+      if (c.unvalidatedVisit) {
+        msg += `Notamos que tuviste cita con nosotros y quedó pendiente validar tu sello en tu tarjeta VIP. Avísanos por aquí para acreditártelo.`;
+      } else if (days >= rebookDays) {
+        msg += `Ya pasaron ${days} días desde tu última visita y queremos consentirte con un nuevo set de uñas. ¿Te gustaría agendar cita esta semana?`;
+      } else if (days >= touchupDays) {
+        msg += `Te recordamos que ya es tiempo ideal para tu retoque (${days} días desde tu cita) y mantener tus uñas perfectas.`;
+      } else if (c.stamps >= targetStamps) {
+        msg += `¡Felicidades! 🎉 Ya completaste tus ${targetStamps} sellos y tienes un premio gratis listo para canjear en tu próxima cita.`;
+      } else {
+        msg += `Tienes *${c.stamps}/${targetStamps} sellos* acumulados en tu tarjeta VIP.`;
+      }
+      msg += `
+
+Abre tu tarjeta VIP personal aquí para ver tus sellos y próximas citas:
+${link}`;
+
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function previewClient(id) {
+      currentClientId = id;
+      switchMode('client');
+    }
+
+    function deleteClient(id) {
+      if (state.clients.length <= 1) {
+        showToast('Debe existir al menos una clienta registrada');
+        return;
+      }
+      if (confirm('¿Eliminar esta clienta del sistema?')) {
+        state.clients = state.clients.filter(c => c.id !== id);
+        saveState();
+        renderOwnerClients();
+        showToast('Clienta eliminada');
+      }
+    }
+
+    function generateUniqueClientId() {
+      let num = 101 + state.clients.length;
+      while (state.clients.some(c => c.id === `VIP-${num}`)) {
+        num++;
+      }
+      return `VIP-${num}`;
+    }
+
+    function addNewClient() {
+      const name = document.getElementById('newClientName').value.trim();
+      const phone = document.getElementById('newClientPhone').value.trim();
+      const stamps = parseInt(document.getElementById('newClientStamps').value) || 0;
+      const lastVisit = document.getElementById('newClientDate').value || new Date().toISOString().split('T')[0];
+
+      if (!name || !phone) {
+        showToast('Ingresa el nombre y teléfono de la clienta');
+        return;
+      }
+
+      const newId = generateUniqueClientId();
+
+      const newClient = {
+        id: newId,
+        name,
+        phone,
+        stamps: Math.min(stamps, state.settings.targetStamps),
+        lastVisit,
+        unvalidatedVisit: false
+      };
+      state.clients.unshift(newClient);
+
+      saveState();
+      syncClientToSheet(newClient, 'Pendiente');
+      document.getElementById('newClientName').value = '';
+      document.getElementById('newClientPhone').value = '';
+      switchOwnerTab('clients');
+      renderOwnerClients();
+      showToast(`✨ Clienta ${name} (${newId}) creada`);
+    }
+
+    function loadSettingsForm() {
+      const s = state.settings;
+      document.getElementById('setStudioName').value = s.studioName;
+      document.getElementById('setStudioPhone').value = s.studioPhone;
+      document.getElementById('setOwnerPin').value = s.ownerPin;
+      document.getElementById('setTargetStamps').value = s.targetStamps;
+      document.getElementById('setTouchupDays').value = s.touchupDays;
+      document.getElementById('setRebookDays').value = s.rebookDays;
+      document.getElementById('setRewardText').value = s.rewardText;
+    }
+
+    function saveSettings() {
+      state.settings.studioName = document.getElementById('setStudioName').value.trim() || 'KATALEVA NAILS';
+      state.settings.studioPhone = document.getElementById('setStudioPhone').value.trim() || '50370000000';
+      state.settings.ownerPin = document.getElementById('setOwnerPin').value.trim() || '1234';
+      state.settings.targetStamps = parseInt(document.getElementById('setTargetStamps').value) || 8;
+      state.settings.touchupDays = parseInt(document.getElementById('setTouchupDays').value) || 15;
+      state.settings.rebookDays = parseInt(document.getElementById('setRebookDays').value) || 25;
+      state.settings.rewardText = document.getElementById('setRewardText').value.trim();
+
+      saveState();
+      document.getElementById('headerStudioName').textContent = state.settings.studioName;
+      showToast('Configuración guardada correctamente');
+    }
+
+    // Inicializar
+    renderClientView();
+  </script>
+</body>
+</html>
